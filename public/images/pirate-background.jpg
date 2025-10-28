@@ -1,0 +1,72 @@
+from flask import Flask, render_template, request, jsonify
+
+app = Flask(__name__)
+
+# Dummy Data: List of Pirates
+pirates = [
+    {"id": 1, "name": "Captain Blackbeard", "alive": True, "votes": 0},
+    {"id": 2, "name": "One-Eyed Jack", "alive": True, "votes": 0},
+    {"id": 3, "name": "Redbeard", "alive": True, "votes": 0},
+    {"id": 4, "name": "Salty Sam", "alive": True, "votes": 0},
+    {"id": 5, "name": "Scurvy Pete", "alive": True, "votes": 0}
+]
+
+# Initial Treasure
+gold = 100  # Total gold coins available
+
+
+@app.route("/")
+def index():
+    return render_template("index.html", pirates=pirates, gold=gold)
+
+
+@app.route("/voting")
+def voting():
+    return render_template("voting.html", pirates=pirates)
+
+
+@app.route("/submit_vote", methods=["POST"])
+def submit_vote():
+    pirate_id = request.form.get("pirate_id")
+
+    if not pirate_id:
+        return jsonify({"success": False, "error": "No pirate selected!"})
+
+    # Convert to integer and validate
+    try:
+        pirate_id = int(pirate_id)
+        for pirate in pirates:
+            if pirate["id"] == pirate_id:
+                pirate["votes"] += 1  # Increase vote count
+                return jsonify({"success": True, "message": "Vote counted!"})
+        
+        return jsonify({"success": False, "error": "Invalid pirate ID!"})
+    except ValueError:
+        return jsonify({"success": False, "error": "Invalid input!"})
+
+
+@app.route("/submit_proposal", methods=["POST"])
+def submit_proposal():
+    try:
+        # Get the proposal values from form submission
+        proposal = {f"pirate-{p['id']}": int(request.form.get(f"pirate-{p['id']}", 0)) for p in pirates}
+
+        # Validate if total gold is distributed correctly
+        if sum(proposal.values()) != gold:
+            return jsonify({"success": False, "error": "Total treasure distribution must equal available gold!"})
+
+        # Simulate voting logic (randomly decide acceptance)
+        votes = sum([1 for _ in pirates if True])  # All pirates vote
+        accepted = votes >= (len(pirates) // 2)  # Majority rule
+
+        if accepted:
+            return jsonify({"success": True, "message": "Proposal accepted! Gold distributed."})
+        else:
+            return jsonify({"success": False, "error": "Proposal rejected! Pirates vote against it."})
+
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)})
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
